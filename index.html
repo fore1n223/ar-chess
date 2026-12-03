@@ -3,143 +3,19 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<title>AR-шахматы</title>
+<meta name="theme-color" content="#161512">
+<meta name="description" content="Шахматы в дополненной реальности: 3D-доска на столе, игра с компьютером и по сети">
+<title>AR Шахматы</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Alegreya+SC:wght@700&family=Manrope:wght@400;600;800&display=swap">
-<style>
-/* VOICE: вечерний шахматный клуб — тёплый, сосредоточенный, без суеты
-   IDEA: настоящая деревянная доска на зелёном сукне под лампой
-   PICTURE: 3D-доска во весь экран; в AR — та же доска на вашем столе
-   COLOUR and TYPE: сукно #12352a, орех, слоновая кость, латунь #e2b04a; Alegreya SC + Manrope
-   LAYOUT: доска на весь экран, статус сверху, панель действий снизу, лобби — карточка поверх доски */
-:root{color-scheme:dark;--ink:#f4ecd8;--muted:#b7c6bb;--brass:#e2b04a;--panel:rgba(10,24,18,.84);--line:rgba(244,236,216,.15)}
-*{box-sizing:border-box;min-width:0}
-[hidden]{display:none!important}
-html,body{margin:0;height:100%;overflow:hidden;background:radial-gradient(120% 90% at 50% 28%,#1f513f 0,#12352a 45%,#081812 100%);color:var(--ink);font:16px/1.5 Manrope,system-ui,sans-serif;-webkit-tap-highlight-color:transparent}
-#c{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
-#ui{position:fixed;inset:0;pointer-events:none;display:flex;flex-direction:column;justify-content:space-between;gap:10px;padding:max(12px,env(safe-area-inset-top)) max(12px,env(safe-area-inset-right)) max(12px,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left))}
-.panel{pointer-events:auto;background:var(--panel);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);border:1px solid var(--line);border-radius:16px}
-.top{display:flex;gap:8px;align-items:flex-start}
-#status{flex:1;padding:10px 14px}
-#turn{font-weight:800;font-size:18px;line-height:1.25;display:flex;align-items:center;gap:8px}
-#turn i{width:14px;height:14px;border-radius:50%;flex:none;border:1px solid #0006}
-#sub{font-size:13px;color:var(--muted);display:flex;flex-wrap:wrap;gap:4px 10px;align-items:center}
-#sub b{color:var(--ink)}
-.dotc{display:inline-block;width:8px;height:8px;border-radius:50%;background:#888;margin-right:4px}
-.dotc.on{background:#5fd38d}
-#caps{font-size:18px;line-height:1.2;letter-spacing:1px;min-height:0}
-#hist{display:flex;gap:6px;overflow-x:auto;font-size:13px;color:var(--muted);white-space:nowrap;scrollbar-width:none}
-#hist span b{color:var(--ink);font-weight:600}
-.bar{display:flex;gap:8px;padding:8px;flex-wrap:wrap;justify-content:center}
-button{font:600 15px/1 Manrope,system-ui,sans-serif;min-height:44px;padding:0 15px;border-radius:12px;border:1px solid var(--line);background:rgba(255,255,255,.07);color:var(--ink);cursor:pointer;white-space:nowrap}
-button:hover{background:rgba(255,255,255,.13)}
-button.primary{background:var(--brass);color:#1f1606;border-color:transparent}
-button.primary:hover{background:#efc261}
-button:disabled{opacity:.4;cursor:default}
-button:focus-visible,input:focus-visible{outline:2px solid var(--brass);outline-offset:2px}
-.sm{min-height:34px;padding:0 10px;font-size:13px;border-radius:9px}
-.ar-only{display:none}
-body.in-ar .ar-only{display:inline-flex;align-items:center}
-body.in-ar .no-ar{display:none!important}
-body.in-ar #ui{background:none}
-#toast{align-self:center;pointer-events:none;background:rgba(10,24,18,.9);border:1px solid var(--line);padding:9px 16px;border-radius:999px;font-size:14px;opacity:0;transform:translateY(6px);transition:.25s;text-align:center;max-width:92%}
-#toast.on{opacity:1;transform:none}
-.mid{flex:1;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:10px}
-#arHelp{pointer-events:none;padding:10px 16px;font-size:15px;display:none;text-align:center}
-body.in-ar.placing #arHelp{display:block}
-.dlg{pointer-events:auto;padding:16px;display:none;text-align:center}
-.dlg.on{display:block}
-.promo{display:flex;gap:8px;justify-content:center;margin-top:8px}
-.promo button{font-size:30px;width:56px;min-height:56px;padding:0}
-#lobby{position:fixed;inset:0;z-index:5;display:grid;place-items:center;padding:16px;overflow:auto;background:linear-gradient(180deg,rgba(6,16,12,.35),rgba(6,16,12,.7))}
-#lobby[hidden]{display:none}
-.card{width:min(470px,100%);padding:22px;display:grid;gap:16px}
-h1{font-family:'Alegreya SC',Georgia,serif;font-size:clamp(34px,8vw,46px);line-height:1.05;margin:0;color:var(--brass);text-wrap:balance}
-.lead{margin:2px 0 0;color:var(--muted);font-size:15px}
-.sec{display:grid;gap:8px;padding-top:14px;border-top:1px solid var(--line)}
-.sec h2{font-size:16px;margin:0;font-weight:800}
-.row{display:flex;gap:8px;flex-wrap:wrap}
-.row>*{flex:1 1 150px}
-.row button{white-space:normal;line-height:1.2;padding:8px 12px}
-.seg{display:flex;border:1px solid var(--line);border-radius:12px;overflow:hidden}
-.seg button{flex:1;border:0;border-radius:0;background:none;min-height:40px;font-size:14px}
-.seg button[aria-pressed=true]{background:rgba(226,176,74,.22);color:#ffe2a0}
-input{font:600 18px Manrope,sans-serif;min-height:44px;border-radius:12px;border:1px solid var(--line);background:rgba(0,0,0,.25);color:var(--ink);padding:0 12px;text-transform:uppercase;letter-spacing:3px;width:100%}
-.note{font-size:13px;color:var(--muted);margin:0}
-#loadMsg{font-size:14px;color:#ffe2a0}
-@media(max-width:600px){#turn{font-size:16px}.bar button{padding:0 12px;font-size:14px}}
-@media(prefers-reduced-motion:reduce){#toast{transition:none}}
-</style>
-</head>
-<body>
-<canvas id="c" aria-label="Шахматная доска"></canvas>
-
-<div id="ui">
-  <div class="top">
-    <div id="status" class="panel">
-      <div id="turn"><i id="tdot"></i><span id="ttext">Загрузка…</span></div>
-      <div id="sub"></div>
-      <div id="caps"></div>
-      <div id="hist"></div>
-    </div>
-    <button id="bMenu" class="panel no-ar">Меню</button>
-  </div>
-  <div class="mid">
-    <div id="arHelp" class="panel">Наведите камеру на стол, дождитесь золотого кольца и коснитесь экрана, чтобы поставить доску</div>
-    <div id="promo" class="dlg panel"><div>Превратить пешку в:</div><div class="promo" id="promoBtns"></div></div>
-    <div id="arInfo" class="dlg panel" style="max-width:440px;text-align:left">
-      <b>AR на этом устройстве недоступен</b>
-      <p class="note" style="margin:8px 0">Нужен Chrome на Android с сервисами Google Play для AR (ARCore), а страница должна открываться с вашего сайта по HTTPS. Safari на iPhone пока не поддерживает WebXR AR, а внутри Claude камера странице не выдаётся.</p>
-      <p class="note" style="margin:0 0 10px">Пока можно играть в 3D: крутите доску пальцем, щипок — масштаб.</p>
-      <button id="bArInfoOk" class="primary">Понятно</button>
-    </div>
-    <div id="toast" role="status"></div>
-  </div>
-  <div class="bar panel">
-    <button id="bAR" class="primary no-ar">AR на столе</button>
-    <button id="bExitAR" class="ar-only primary">Выйти из AR</button>
-    <button id="bPlace" class="ar-only">Переставить</button>
-    <button id="bSmaller" class="ar-only" aria-label="Уменьшить доску">−</button>
-    <button id="bBigger" class="ar-only" aria-label="Увеличить доску">+</button>
-    <button id="bHint">Совет</button>
-    <button id="bUndo">Отменить</button>
-    <button id="bFlip" class="no-ar">Повернуть</button>
-    <button id="bResign">Сдаться</button>
-  </div>
-</div>
-
-<div id="lobby">
-  <div class="card panel">
-    <div>
-      <h1>AR-шахматы</h1>
-      <p class="lead">3D-доска прямо на вашем столе. Подсказки ходов, совет движка и игра с другом по сети.</p>
-      <p id="loadMsg">Загружаю 3D-движок…</p>
-    </div>
-    <div class="sec">
-      <h2>Ваш цвет</h2>
-      <div class="seg" id="colorSeg">
-        <button data-c="w" aria-pressed="true">Белые</button>
-        <button data-c="b" aria-pressed="false">Чёрные</button>
-        <button data-c="r" aria-pressed="false">Случайно</button>
-      </div>
-    </div>
-    <div class="sec">
-      <h2>С другом по сети</h2>
-      <div class="row"><button id="bCreate" class="primary" disabled>Создать комнату</button></div>
-      <div class="row"><input id="codeIn" maxlength="6" placeholder="КОД" autocomplete="off" aria-label="Код комнаты"><button id="bJoin" disabled>Войти по коду</button></div>
-      <p class="note">Создайте комнату и продиктуйте другу 4-буквенный код. Он открывает эту же страницу и вводит код.</p>
-    </div>
-    <div class="sec">
-      <h2>Без сети</h2>
-      <div class="row"><button id="bBot" disabled>Против компьютера</button><button id="bLocal" disabled>Вдвоём на одном телефоне</button></div>
-    </div>
-    <div class="row" id="resumeRow" hidden><button id="bResume">Вернуться к партии</button></div>
-  </div>
-</div>
-
-<script>
-setTimeout(function(){ if(!window.__boot){ var m=document.getElementById('loadMsg'); m.textContent='Не удалось загрузить 3D-движок. Проверьте интернет и обновите страницу.'; } }, 20000);
-</script>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;700&family=Russo+One&display=swap">
+<link rel="stylesheet" href="css/base.css">
+<link rel="stylesheet" href="css/hud.css">
+<link rel="stylesheet" href="css/menu.css">
+<script src="js/fallback.js"></script>
 <script type="importmap">
 {"imports":{
   "three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
@@ -147,568 +23,163 @@ setTimeout(function(){ if(!window.__boot){ var m=document.getElementById('loadMs
   "chess.js":"https://cdn.jsdelivr.net/npm/chess.js@1.4.0/dist/esm/chess.js"
 }}
 </script>
-<script type="module">
-import * as THREE from 'three';
-import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
-import { Chess } from 'chess.js';
-window.__boot = true;
-{
-const $ = s => document.querySelector(s);
-const FILES = 'abcdefgh';
-const VAL = { p:100, n:320, b:330, r:500, q:900, k:0 };
-const GLYPH = { w:{p:'♙',n:'♘',b:'♗',r:'♖',q:'♕',k:'♔'}, b:{p:'♟',n:'♞',b:'♝',r:'♜',q:'♛',k:'♚'} };
-const RU = { K:'Кр', Q:'Ф', R:'Л', B:'С', N:'К' };
-const ruSan = s => s.replace(/[KQRBN]/g, c => RU[c]);
-const CID = Math.random().toString(36).slice(2, 10);
-const store = { get(k){ try{ return JSON.parse(localStorage.getItem(k)); }catch{ return null; } }, set(k,v){ try{ localStorage.setItem(k, JSON.stringify(v)); }catch{} } };
+<script type="module" src="js/main.js"></script>
+</head>
+<body>
+<canvas id="c" aria-label="Шахматная доска"></canvas>
 
-// ---------- state ----------
-const S = { mode:null, my:'w', want:'w', code:null, flip:false, sel:null, selMoves:[], hint:null, v:0, result:null, busy:false, arScale:0.05 };
-let game = new Chess();
+<!-- Игровой интерфейс (он же слой поверх камеры в AR) -->
+<div id="ui">
+  <div class="top">
+    <div class="plate" id="plateTop"><span class="pc"></span><div class="pinfo"><span class="pname"></span><span class="pcaps"></span></div><span class="clock" hidden></span></div>
+    <button id="bMenu" class="ibtn no-ar" aria-label="Меню"><svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>
+  </div>
+  <div id="status" hidden></div>
 
-// ---------- renderer & scene ----------
-const canvas = $('#c');
-const renderer = new THREE.WebGLRenderer({ canvas, antialias:true, alpha:true });
-renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
-renderer.setClearColor(0x000000, 0);
-renderer.shadowMap.enabled = true;
-renderer.shadowMap.type = THREE.PCFSoftShadowMap;
-renderer.toneMapping = THREE.ACESFilmicToneMapping;
-renderer.xr.enabled = true;
-const scene = new THREE.Scene();
-const pmrem = new THREE.PMREMGenerator(renderer);
-scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
-const camera = new THREE.PerspectiveCamera(45, 1, 0.01, 200);
-const controls = new OrbitControls(camera, canvas);
-Object.assign(controls, { enableDamping:true, enablePan:false, minDistance:6, maxDistance:34, maxPolarAngle:1.32 });
+  <div class="mid">
+    <div id="evalbar" hidden><div id="evalfill"></div><span id="evaltxt"></span></div>
+    <div id="arHelp" class="box">Медленно поводите телефоном над столом. Когда появится зелёное кольцо, коснитесь экрана, чтобы поставить доску.</div>
+    <div id="promo" class="box dlg">
+      <div class="dlg-t">Во что превратить пешку?</div>
+      <div class="promo" id="promoBtns"></div>
+    </div>
+    <div id="arInfo" class="box dlg">
+      <div class="dlg-t">AR недоступен</div>
+      <p>Для дополненной реальности нужен Chrome на Android и приложение «Google Play Services for AR». Сайт должен быть открыт по HTTPS, например через GitHub Pages.</p>
+      <p>Пока можно играть в 3D: доска крутится пальцем, щипок меняет масштаб.</p>
+      <button id="bArInfoOk" class="btn-primary">Понятно</button>
+    </div>
+    <div id="result" class="box dlg">
+      <div class="res-t" id="resTitle"></div>
+      <div class="res-s" id="resText"></div>
+      <div class="res-r" id="resRating" hidden></div>
+      <div class="row"><button id="bResReview">Разбор</button><button id="bResAgain" class="btn-primary">Ещё раз</button></div>
+      <button id="bResClose" class="link">Закрыть</button>
+    </div>
+    <div id="toast" role="status"></div>
+  </div>
 
-const boardRoot = new THREE.Group(); scene.add(boardRoot);
-const side = new THREE.Group(); boardRoot.add(side);
-scene.add(new THREE.HemisphereLight(0xfff1dc, 0x1d3028, 0.9));
-const sun = new THREE.DirectionalLight(0xffe2b8, 2.0);
-sun.position.set(4, 10, 6); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); sun.shadow.bias = -0.0004;
-const sunTarget = new THREE.Object3D(); boardRoot.add(sun, sunTarget); sun.target = sunTarget;
-const catcher = new THREE.Mesh(new THREE.PlaneGeometry(14, 14).rotateX(-Math.PI/2), new THREE.ShadowMaterial({ opacity:0.32 }));
-catcher.position.y = -0.225; catcher.receiveShadow = true; boardRoot.add(catcher);
-function setScale(s){
-  boardRoot.scale.setScalar(s);
-  const c = sun.shadow.camera; c.left = c.bottom = -7*s; c.right = c.top = 7*s; c.near = 0.5*s; c.far = 30*s; c.updateProjectionMatrix();
-}
-setScale(1);
+  <div class="bottom">
+    <div id="review" class="box" hidden>
+      <svg id="graph" viewBox="0 0 300 64" preserveAspectRatio="none" aria-label="График оценки"></svg>
+      <div id="revInfo"></div>
+      <div class="rv-nav">
+        <button id="rvFirst" aria-label="В начало">⏮</button>
+        <button id="rvPrev" aria-label="Назад">◀</button>
+        <button id="rvNext" aria-label="Вперёд">▶</button>
+        <button id="rvLast" aria-label="В конец">⏭</button>
+        <button id="rvClose" class="btn-primary">Готово</button>
+      </div>
+    </div>
+    <div id="hist" hidden></div>
+    <div class="plate" id="plateBot"><span class="pc"></span><div class="pinfo"><span class="pname"></span><span class="pcaps"></span></div><span class="clock" hidden></span></div>
+    <div class="bar" id="bar">
+      <button id="bAR" class="no-ar"><svg viewBox="0 0 24 24"><path d="M12 3 4 7.5v9L12 21l8-4.5v-9zM4 7.5 12 12l8-4.5M12 12v9"/></svg><span class="lb">AR</span></button>
+      <button id="bExitAR" class="ar-only"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg><span class="lb">Выйти</span></button>
+      <button id="bPlace" class="ar-only"><svg viewBox="0 0 24 24"><path d="M12 3v4M12 17v4M3 12h4M17 12h4"/><circle cx="12" cy="12" r="3"/></svg><span class="lb">Заново</span></button>
+      <button id="bSmaller" class="ar-only"><svg viewBox="0 0 24 24"><path d="M5 12h14"/></svg><span class="lb">Меньше</span></button>
+      <button id="bBigger" class="ar-only"><svg viewBox="0 0 24 24"><path d="M5 12h14M12 5v14"/></svg><span class="lb">Больше</span></button>
+      <button id="bHint"><svg viewBox="0 0 24 24"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3z"/></svg><span class="lb">Совет</span></button>
+      <button id="bAnalyse" hidden><svg viewBox="0 0 24 24"><path d="M4 19h16M4 15l5-5 4 3 7-7"/></svg><span class="lb">Разбор</span></button>
+      <button id="bUndo" class="no-ar"><svg viewBox="0 0 24 24"><path d="M9 14 4 9l5-5M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg><span class="lb">Отмена</span></button>
+      <button id="bFlip" class="no-ar"><svg viewBox="0 0 24 24"><path d="M7 3v18M4 18l3 3 3-3M17 21V3M14 6l3-3 3 3"/></svg><span class="lb">Повернуть</span></button>
+      <button id="bResign"><svg viewBox="0 0 24 24"><path d="M5 21V4M5 4h12l-2.5 4L17 12H5"/></svg><span class="lb">Сдаться</span></button>
+    </div>
+  </div>
+</div>
 
-// ---------- board ----------
-const sqPos = sq => [FILES.indexOf(sq[0]) - 3.5, 3.5 - (+sq[1] - 1)];
-const mLight = new THREE.MeshStandardMaterial({ color:0xe8cfa0, roughness:0.55 });
-const mDark  = new THREE.MeshStandardMaterial({ color:0x8c5a33, roughness:0.5 });
-const sqGeo = new THREE.BoxGeometry(1, 0.12, 1);
-const squares = [];
-for (let r = 0; r < 8; r++) for (let f = 0; f < 8; f++) {
-  const sq = FILES[f] + (r + 1), [x, z] = sqPos(sq);
-  const m = new THREE.Mesh(sqGeo, (f + r) % 2 ? mLight : mDark);
-  m.position.set(x, -0.06, z); m.receiveShadow = true; m.userData.sq = sq; side.add(m); squares.push(m);
-}
-const frame = new THREE.Mesh(new THREE.BoxGeometry(9.1, 0.2, 9.1), new THREE.MeshStandardMaterial({ color:0x3a2314, roughness:0.4 }));
-frame.position.y = -0.12; frame.castShadow = frame.receiveShadow = true; side.add(frame);
-{ // coordinates on the frame
-  const cv = document.createElement('canvas'); cv.width = cv.height = 1024; const g = cv.getContext('2d');
-  const u = 1024 / 9.1, off = 0.55 * u;
-  g.fillStyle = '#e2c189'; g.font = 'bold 34px Manrope, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
-  for (let i = 0; i < 8; i++) {
-    const p = off + (i + 0.5) * u;
-    g.fillText(FILES[i], p, 1024 - off/2);
-    g.fillText(String(8 - i), off/2, p);
-    g.save(); g.translate(p, off/2); g.rotate(Math.PI); g.fillText(FILES[i], 0, 0); g.restore();
-    g.save(); g.translate(1024 - off/2, p); g.rotate(Math.PI); g.fillText(String(8 - i), 0, 0); g.restore();
-  }
-  const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace;
-  const lab = new THREE.Mesh(new THREE.PlaneGeometry(9.1, 9.1).rotateX(-Math.PI/2), new THREE.MeshBasicMaterial({ map:tex, transparent:true }));
-  lab.position.y = -0.018; side.add(lab);
-}
-// highlights
-const hlGeo = new THREE.PlaneGeometry(0.98, 0.98).rotateX(-Math.PI/2);
-const dotGeo = new THREE.CircleGeometry(0.15, 28).rotateX(-Math.PI/2);
-const ringGeo = new THREE.RingGeometry(0.36, 0.46, 36).rotateX(-Math.PI/2);
-const mDot = new THREE.MeshBasicMaterial({ color:0xe2b04a, transparent:true, opacity:0.9, depthWrite:false });
-const HL = {};
-for (const s of squares) {
-  const sq = s.userData.sq, [x, z] = sqPos(sq);
-  const h = new THREE.Mesh(hlGeo, new THREE.MeshBasicMaterial({ transparent:true, opacity:0.5, depthWrite:false }));
-  const d = new THREE.Mesh(dotGeo, mDot), rg = new THREE.Mesh(ringGeo, mDot);
-  h.position.set(x, 0.003, z); d.position.set(x, 0.006, z); rg.position.set(x, 0.006, z);
-  h.visible = d.visible = rg.visible = false; side.add(h, d, rg); HL[sq] = { h, d, rg };
-}
+<!-- Главное меню -->
+<div id="menu">
+  <div class="menu-inner">
+    <div class="logo"><span class="logo-ar">AR</span><span class="logo-t">Шахматы</span></div>
 
-// ---------- pieces ----------
-const lathe = pts => new THREE.LatheGeometry(pts.map(p => new THREE.Vector2(p[0], p[1])), 40);
-const arc = (cy, rx, ry, a0, n = 10) => Array.from({ length:n + 1 }, (_, i) => { const a = (a0 + (90 - a0) * i / n) * Math.PI / 180; return [Math.max(0, rx * Math.cos(a)), cy + ry * Math.sin(a)]; });
-const BASE = [[0,0],[.36,0],[.37,.04],[.35,.08],[.3,.1],[.3,.13],[.25,.16]];
-const GEO = {
-  p: lathe([...BASE, [.17,.22],[.13,.4],[.21,.44],[.21,.47],[.12,.5], ...arc(.62,.15,.15,-55)]),
-  r: lathe([...BASE, [.24,.2],[.2,.62],[.27,.66],[.29,.7],[.29,.88],[.2,.88],[.2,.8],[0,.8]]),
-  b: lathe([...BASE, [.2,.22],[.13,.56],[.22,.6],[.22,.63],[.12,.66], ...arc(.84,.17,.2,-60)]),
-  q: lathe([...BASE, [.22,.22],[.14,.7],[.26,.75],[.26,.78],[.15,.82],[.17,.9],[.26,1.04],[.22,1.06],[.15,1.02],[0,1.02]]),
-  k: lathe([...BASE, [.23,.22],[.15,.78],[.27,.83],[.27,.86],[.16,.9],[.18,.98],[.25,1.12],[.21,1.15],[0,1.15]]),
-  n: lathe([...BASE, [.27,.2],[.26,.28],[0,.28]]),
-};
-const horse = (() => {
-  const s = new THREE.Shape();
-  s.moveTo(-.22, 0); s.lineTo(.2, 0); s.quadraticCurveTo(.1, .18, .2, .3); s.lineTo(.34, .4);
-  s.quadraticCurveTo(.39, .46, .33, .51); s.lineTo(.12, .6); s.lineTo(.08, .73); s.lineTo(.01, .64);
-  s.quadraticCurveTo(-.18, .62, -.24, .36); s.quadraticCurveTo(-.27, .15, -.22, 0);
-  const g = new THREE.ExtrudeGeometry(s, { depth:.18, bevelEnabled:true, bevelThickness:.04, bevelSize:.03, bevelSegments:3, curveSegments:10 });
-  g.translate(0, .26, -.09); return g;
-})();
-const sphere = new THREE.SphereGeometry(1, 20, 14);
-const MAT = { w:new THREE.MeshStandardMaterial({ color:0xf1e7d0, roughness:0.38 }), b:new THREE.MeshStandardMaterial({ color:0x2b2420, roughness:0.3 }) };
-function makePiece(type, color){
-  const g = new THREE.Group(), mat = MAT[color];
-  const add = (geo, x = 0, y = 0, z = 0, s = 1, sy = s, sz = s) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); m.scale.set(s, sy, sz); m.castShadow = true; g.add(m); return m; };
-  add(GEO[type]);
-  if (type === 'n') { add(horse); g.rotation.y = color === 'w' ? Math.PI * 0.85 : -Math.PI * 0.15; }
-  if (type === 'b') add(sphere, 0, 1.08, 0, .05);
-  if (type === 'q') { add(sphere, 0, 1.1, 0, .07); for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4; add(sphere, Math.cos(a)*.23, 1.06, Math.sin(a)*.23, .035); } }
-  if (type === 'k') { const bx = new THREE.BoxGeometry(1, 1, 1); add(bx, 0, 1.28, 0, .07, .28, .07); add(bx, 0, 1.31, 0, .22, .07, .07); }
-  if (type === 'r') { const bx = new THREE.BoxGeometry(1, 1, 1); for (let i = 0; i < 4; i++) { const a = i * Math.PI/2 + Math.PI/4; const m = add(bx, Math.cos(a)*.245, .92, Math.sin(a)*.245, .12, .08, .1); m.rotation.y = -a; } }
-  g.userData = { type, color, sq:null };
-  return g;
-}
-const pieces = {};
-const piecesGroup = new THREE.Group(); side.add(piecesGroup);
-function placeAt(mesh, sq){ const [x, z] = sqPos(sq); mesh.position.set(x, 0, z); mesh.userData.sq = sq; }
-function syncPieces(){
-  finishAnims();
-  const want = {};
-  for (const row of game.board()) for (const c of row) if (c) want[c.square] = c;
-  for (const sq of Object.keys(pieces)) {
-    const m = pieces[sq], w = want[sq];
-    if (!w || w.type !== m.userData.type || w.color !== m.userData.color) { piecesGroup.remove(m); delete pieces[sq]; }
-  }
-  for (const sq in want) if (!pieces[sq]) { const m = makePiece(want[sq].type, want[sq].color); placeAt(m, sq); piecesGroup.add(m); pieces[sq] = m; }
-}
-// animation
-let anims = [];
-function tween(mesh, toSq, dur, lift){ const [x, z] = sqPos(toSq); anims.push({ mesh, from:mesh.position.clone(), to:new THREE.Vector3(x, 0, z), t0:performance.now(), dur, lift }); mesh.userData.sq = toSq; }
-function stepAnims(now){
-  anims = anims.filter(a => {
-    const k = Math.min(1, (now - a.t0) / a.dur), e = k < .5 ? 2*k*k : 1 - (-2*k + 2)**2 / 2;
-    a.mesh.position.lerpVectors(a.from, a.to, e); a.mesh.position.y += Math.sin(Math.PI * k) * a.lift;
-    if (a.sink) a.mesh.position.y = -k * 1.4;
-    if (k >= 1) { if (a.done) a.done(); return false; }
-    return true;
-  });
-}
-function finishAnims(){ for (const a of anims) { a.mesh.position.copy(a.to); if (a.done) a.done(); } anims = []; }
-function animateMove(m){
-  finishAnims();
-  const mesh = pieces[m.from]; if (!mesh) return syncPieces();
-  const capSq = m.flags.includes('e') ? m.to[0] + m.from[1] : m.to;
-  if (m.captured && pieces[capSq]) {
-    const cm = pieces[capSq]; delete pieces[capSq];
-    anims.push({ mesh:cm, from:cm.position.clone(), to:cm.position.clone(), t0:performance.now() + 200, dur:350, lift:0, sink:true, done:() => piecesGroup.remove(cm) });
-  }
-  delete pieces[m.from]; pieces[m.to] = mesh;
-  tween(mesh, m.to, 420, m.piece === 'n' ? 0.9 : 0.35);
-  if (m.flags.includes('k') || m.flags.includes('q')) {
-    const rank = m.from[1], rf = (m.flags.includes('k') ? 'h' : 'a') + rank, rt = (m.flags.includes('k') ? 'f' : 'd') + rank;
-    const rm = pieces[rf]; if (rm) { delete pieces[rf]; pieces[rt] = rm; tween(rm, rt, 420, 0.5); }
-  }
-  setTimeout(syncPieces, 470);
-}
+    <section class="screen" data-screen="home">
+      <button class="mi mi-accent" id="bResume" hidden><span id="resumeTitle">Продолжить партию</span><small id="resumeInfo"></small></button>
+      <button class="mi" data-go="bot">Против компьютера<small>4 уровня, рейтинг, часы</small></button>
+      <button class="mi" data-go="local">Вдвоём на одном телефоне<small>передавайте телефон друг другу</small></button>
+      <button class="mi" data-go="online">Игра по сети<small>комната по коду или ссылке</small></button>
+      <button class="mi" data-go="stats">Статистика и партии</button>
+      <button class="mi" data-go="settings">Настройки</button>
+      <button class="mi" data-go="help">Как включить AR</button>
+      <p id="loadMsg" class="note">Загрузка…</p>
+      <div class="foot">версия 2.0</div>
+    </section>
 
-// ---------- highlights ----------
-const HLC = { last:0xd8c35a, sel:0xe2b04a, check:0xe0483e, hint:0x48d58a };
-function paint(){
-  for (const sq in HL) { const o = HL[sq]; o.h.visible = o.d.visible = o.rg.visible = false; }
-  const mark = (sq, c, op = .5) => { const h = HL[sq].h; h.material.color.setHex(c); h.material.opacity = op; h.visible = true; };
-  const hist = game.history({ verbose:true }), last = hist[hist.length - 1];
-  if (last) { mark(last.from, HLC.last, .35); mark(last.to, HLC.last, .45); }
-  if (game.inCheck()) for (const row of game.board()) for (const c of row) if (c && c.type === 'k' && c.color === game.turn()) mark(c.square, HLC.check, .6);
-  if (S.hint) { mark(S.hint.from, HLC.hint, .55); mark(S.hint.to, HLC.hint, .7); }
-  if (S.sel) { mark(S.sel, HLC.sel, .6); for (const m of S.selMoves) (m.captured ? HL[m.to].rg : HL[m.to].d).visible = true; }
-}
+    <section class="screen" data-screen="bot" hidden>
+      <header class="scr-h"><button class="back" data-go="home" aria-label="Назад">←</button><h2>Против компьютера</h2></header>
+      <div class="lbl">Цвет фигур</div>
+      <div class="seg" data-opt="color"></div>
+      <div class="lbl">Сложность</div>
+      <div class="levels" id="levels"></div>
+      <div class="lbl">Часы</div>
+      <div class="seg" data-opt="tc"></div>
+      <button class="btn-primary big" id="bStartBot">Начать партию</button>
+    </section>
 
-// ---------- rules glue ----------
-const uci = m => m.from + m.to + (m.promotion || '');
-const stateObj = () => ({ v:S.v, m:game.history({ verbose:true }).map(uci), r:S.result });
-function replay(list){
-  const g = new Chess();
-  for (const u of list) { try { g.move({ from:u.slice(0,2), to:u.slice(2,4), promotion:u[4] }); } catch { return null; } }
-  return g;
-}
-const over = () => !!S.result || game.isGameOver();
-function canMove(){
-  if (over() || S.busy) return false;
-  if (S.mode === 'local') return true;
-  return game.turn() === S.my;
-}
-function onSquare(sq){
-  if (S.promoPending) return;
-  if (S.sel) {
-    const opts = S.selMoves.filter(m => m.to === sq);
-    if (opts.length) {
-      if (opts.length > 1 || opts[0].promotion) return askPromo(S.sel, sq);
-      return doMove({ from:S.sel, to:sq });
-    }
-  }
-  const p = game.get(sq);
-  if (p && p.color === game.turn()) {
-    if (!canMove()) { toast(over() ? 'Партия окончена' : S.my === 's' ? 'Вы наблюдаете за партией' : 'Сейчас ход соперника'); return clearSel(); }
-    S.sel = sq; S.selMoves = game.moves({ square:sq, verbose:true });
-    if (!S.selMoves.length) toast('У этой фигуры нет ходов');
-  } else clearSel();
-  paint();
-}
-function clearSel(){ S.sel = null; S.selMoves = []; paint(); }
-function doMove(mv){
-  let m; try { m = game.move(mv); } catch { return clearSel(); }
-  S.sel = null; S.selMoves = []; S.hint = null; S.v++;
-  animateMove(m); changed();
-}
-function askPromo(from, to){
-  S.promoPending = true;
-  const box = $('#promoBtns'), c = game.turn();
-  box.innerHTML = ['q','r','b','n'].map(t => `<button data-t="${t}" aria-label="${t}">${GLYPH[c][t]}</button>`).join('');
-  $('#promo').classList.add('on');
-  box.onclick = e => { const b = e.target.closest('button'); if (!b) return; $('#promo').classList.remove('on'); S.promoPending = false; doMove({ from, to, promotion:b.dataset.t }); };
-}
-function changed(remote){
-  paint(); hud();
-  if (S.mode === 'online') { save(); if (!remote) net.send(); }
-  if (S.mode === 'bot' || S.mode === 'local') store.set('archess:' + S.mode, { my:S.my, s:stateObj() });
-  if (S.mode === 'bot' && !over() && game.turn() !== S.my) { S.busy = true; hud(); setTimeout(botMove, 380); }
-  if (game.isCheckmate()) toast('Мат!'); else if (game.inCheck()) toast('Шах!');
-}
+    <section class="screen" data-screen="local" hidden>
+      <header class="scr-h"><button class="back" data-go="home" aria-label="Назад">←</button><h2>Вдвоём</h2></header>
+      <p class="note">Ходите по очереди на одном устройстве. В настройках можно включить автоповорот доски после каждого хода.</p>
+      <div class="lbl">Часы</div>
+      <div class="seg" data-opt="tc"></div>
+      <button class="btn-primary big" id="bStartLocal">Начать партию</button>
+    </section>
 
-// ---------- engine (совет и бот) ----------
-const center = (f, r) => 3.5 - Math.max(Math.abs(f - 3.5), Math.abs(r - 3.5));
-function evaluate(g){
-  let s = 0; const b = g.board();
-  for (let i = 0; i < 8; i++) for (let j = 0; j < 8; j++) {
-    const c = b[i][j]; if (!c) continue;
-    const rank = 7 - i, adv = c.color === 'w' ? rank : 7 - rank;
-    let v = VAL[c.type];
-    if (c.type === 'p') v += adv * 6 + (j > 1 && j < 6 ? center(j, rank) * 4 : 0);
-    else if (c.type === 'n' || c.type === 'b') v += center(j, rank) * 9 - (adv === 0 ? 12 : 0);
-    else if (c.type === 'q') v += center(j, rank) * 3;
-    else if (c.type === 'k') v += (adv === 0 ? 10 : -adv * 8);
-    s += c.color === 'w' ? v : -v;
-  }
-  return g.turn() === 'w' ? s : -s;
-}
-function search(g, depth, alpha, beta, ply){
-  if (depth === 0) return evaluate(g);
-  const ms = g.moves({ verbose:true });
-  if (!ms.length) return g.inCheck() ? -100000 + ply : 0;
-  ms.sort((a, b) => (b.captured ? VAL[b.captured] * 10 - VAL[b.piece] : 0) + (b.promotion ? 800 : 0) - (a.captured ? VAL[a.captured] * 10 - VAL[a.piece] : 0) - (a.promotion ? 800 : 0));
-  for (const m of ms) {
-    g.move({ from:m.from, to:m.to, promotion:m.promotion });
-    const sc = -search(g, depth - 1, -beta, -alpha, ply + 1);
-    g.undo();
-    if (sc >= beta) return beta;
-    if (sc > alpha) alpha = sc;
-  }
-  return alpha;
-}
-function bestMove(depth, noise = 0){
-  const g = replay(game.history({ verbose:true }).map(uci)); if (!g) return null;
-  let best = null, bestSc = -Infinity;
-  for (const m of g.moves({ verbose:true })) {
-    g.move({ from:m.from, to:m.to, promotion:m.promotion });
-    const sc = -search(g, depth - 1, -Infinity, -bestSc + noise, 1) + Math.random() * noise;
-    g.undo();
-    if (sc > bestSc) { bestSc = sc; best = m; }
-  }
-  return best;
-}
-function botMove(){
-  const m = bestMove(3, 18); S.busy = false;
-  if (m && S.mode === 'bot' && game.turn() !== S.my) doMove({ from:m.from, to:m.to, promotion:m.promotion }); else hud();
-}
-function hint(){
-  if (over()) return toast('Партия окончена');
-  if (!canMove()) return toast('Совет доступен в ваш ход');
-  S.busy = true; hud(); toast('Думаю…');
-  setTimeout(() => { const m = bestMove(3); S.busy = false; if (m) { S.hint = m; toast('Совет: ' + ruSan(m.san)); } paint(); hud(); }, 40);
-}
+    <section class="screen" data-screen="online" hidden>
+      <header class="scr-h"><button class="back" data-go="home" aria-label="Назад">←</button><h2>Игра по сети</h2></header>
+      <div class="card">
+        <div class="card-t">Создать комнату</div>
+        <div class="lbl">Ваш цвет</div>
+        <div class="seg" data-opt="color"></div>
+        <div class="lbl">Часы</div>
+        <div class="seg" data-opt="tc"></div>
+        <button class="btn-primary" id="bCreate">Создать</button>
+      </div>
+      <div class="card">
+        <div class="card-t">Войти по коду</div>
+        <div class="join"><input id="codeIn" type="text" maxlength="6" placeholder="КОД" autocomplete="off" autocapitalize="characters" aria-label="Код комнаты"><button id="bJoin">Войти</button></div>
+      </div>
+      <p class="note">Соединение идёт напрямую между телефонами (WebRTC). Оба игрока должны быть в интернете.</p>
+    </section>
 
-// ---------- HUD ----------
-let toastT;
-function toast(t){ const el = $('#toast'); el.textContent = t; el.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => el.classList.remove('on'), 2400); }
-const cname = c => c === 'w' ? 'белые' : 'чёрные';
-function resultText(){
-  if (S.result && S.result.t === 'resign') return `${S.result.by === 'w' ? 'Белые' : 'Чёрные'} сдались — победили ${cname(S.result.by === 'w' ? 'b' : 'w')}`;
-  if (game.isCheckmate()) return `Мат — победили ${cname(game.turn() === 'w' ? 'b' : 'w')}`;
-  if (game.isStalemate()) return 'Пат — ничья';
-  if (game.isThreefoldRepetition()) return 'Троекратное повторение — ничья';
-  if (game.isInsufficientMaterial()) return 'Мало материала — ничья';
-  if (game.isDraw()) return 'Ничья по правилу 50 ходов';
-  return null;
-}
-function hud(){
-  const res = resultText(), t = game.turn();
-  $('#tdot').style.background = t === 'w' ? '#f1e7d0' : '#2b2420';
-  let main = res || (S.busy && S.mode === 'bot' && t !== S.my ? 'Компьютер думает…' : `Ход ${t === 'w' ? 'белых' : 'чёрных'}${game.inCheck() ? ' — шах!' : ''}`);
-  if (!res && S.mode !== 'local' && S.my !== 's' && S.my) main += t === S.my ? ' · ваш ход' : '';
-  $('#ttext').textContent = main;
-  const sub = $('#sub'); sub.textContent = '';
-  const span = (txt, bold) => { const e = document.createElement(bold ? 'b' : 'span'); e.textContent = txt; sub.append(e); return e; };
-  if (S.mode === 'online') {
-    span(S.my === 's' ? 'Вы наблюдаете' : S.my ? `Вы — ${cname(S.my)}` : 'Выбираем цвет…');
-    const r = span('Комната '); const b = document.createElement('b'); b.textContent = S.code; r.append(b);
-    const cp = document.createElement('button'); cp.className = 'sm'; cp.textContent = 'Копировать'; cp.onclick = copyCode; sub.append(cp);
-    const st = document.createElement('span'); const d = document.createElement('i'); d.className = 'dotc' + (net.opp ? ' on' : '');
-    st.append(d, net.opp ? 'соперник в игре' : (net.status || 'ждём соперника')); sub.append(st);
-  } else if (S.mode === 'bot') span(`Против компьютера · вы — ${cname(S.my)}`);
-  else if (S.mode === 'local') span('Вдвоём на одном устройстве');
-  // captured
-  const lost = { w:[], b:[] };
-  for (const m of game.history({ verbose:true })) if (m.captured) lost[m.color === 'w' ? 'b' : 'w'].push(m.captured);
-  const ord = 'qrbnp', srt = a => a.sort((x, y) => ord.indexOf(x) - ord.indexOf(y));
-  $('#caps').textContent = srt(lost.b).map(p => GLYPH.b[p]).join('') + (lost.b.length && lost.w.length ? '  ' : '') + srt(lost.w).map(p => GLYPH.w[p]).join('');
-  const h = game.history(), hs = $('#hist'); hs.textContent = '';
-  for (let i = Math.max(0, h.length - 12 - (h.length % 2)); i < h.length; i += 2) {
-    const e = document.createElement('span'); const n = document.createElement('b'); n.textContent = (i/2 + 1) + '.'; e.append(n, ' ' + ruSan(h[i]) + (h[i+1] ? ' ' + ruSan(h[i+1]) : '')); hs.append(e);
-  }
-  hs.scrollLeft = hs.scrollWidth;
-  const ar = !!xrSession;
-  $('#bUndo').hidden = S.mode === 'online';
-  $('#bUndo').disabled = S.busy || !game.history().length;
-  $('#bHint').disabled = S.busy || over();
-  $('#bResign').textContent = over() ? 'Новая партия' : 'Сдаться';
-  $('#bResign').hidden = S.my === 's';
-  $('#bFlip').hidden = ar;
-  document.body.classList.toggle('placing', ar && !placed);
-}
-function copyCode(){
-  const inClaude = !!(window.claude && window.claude.use);
-  const text = inClaude ? `Сыграем в AR-шахматы? Открой страницу и введи код комнаты: ${S.code}` : `${location.origin}${location.pathname}#room-${S.code}`;
-  navigator.clipboard.writeText(text).then(() => toast(inClaude ? 'Код скопирован' : 'Ссылка скопирована'), () => toast('Код комнаты: ' + S.code));
-}
+    <section class="screen" data-screen="stats" hidden>
+      <header class="scr-h"><button class="back" data-go="home" aria-label="Назад">←</button><h2>Статистика</h2></header>
+      <div id="statsBox"></div>
+    </section>
 
-// ---------- view ----------
-function resize(){
-  if (xrSession) return;
-  const w = innerWidth, h = innerHeight; renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix();
-}
-function resetView(){
-  resize();
-  const a = camera.aspect, d = a < 1 ? 11 / Math.pow(a, 0.9) : 11.5;
-  camera.position.set(0, d * 0.8, d * 0.6); controls.target.set(0, -0.4, 0.4); controls.update();
-}
-function orient(){ side.rotation.y = ((S.my === 'b') !== S.flip) ? Math.PI : 0; }
-addEventListener('resize', resize);
+    <section class="screen" data-screen="settings" hidden>
+      <header class="scr-h"><button class="back" data-go="home" aria-label="Назад">←</button><h2>Настройки</h2></header>
+      <div class="lbl">Тема доски</div>
+      <div class="themes" id="themes"></div>
+      <div class="lbl">Игра</div>
+      <label class="tg"><span>Звуки</span><input type="checkbox" data-set="sound"></label>
+      <label class="tg"><span>Вибрация<small>на Android</small></span><input type="checkbox" data-set="vibro"></label>
+      <label class="tg"><span>Показывать возможные ходы</span><input type="checkbox" data-set="moveHints"></label>
+      <label class="tg"><span>Шкала оценки<small>движок оценивает позицию после каждого хода</small></span><input type="checkbox" data-set="evalBar"></label>
+      <label class="tg"><span>Автоповорот доски<small>в игре вдвоём</small></span><input type="checkbox" data-set="autoFlip"></label>
+      <button class="btn-danger" id="bResetStats">Сбросить статистику</button>
+    </section>
 
-// picking
-const ray = new THREE.Raycaster();
-function pick(){
-  const hits = ray.intersectObjects([piecesGroup, ...squares], true);
-  for (const h of hits) { let o = h.object; while (o && !o.userData.sq) o = o.parent; if (o && o.userData.sq) return o.userData.sq; }
-  return null;
-}
-let down = null;
-canvas.addEventListener('pointerdown', e => { down = { x:e.clientX, y:e.clientY }; });
-canvas.addEventListener('pointerup', e => {
-  if (!down || xrSession) return; const moved = Math.hypot(e.clientX - down.x, e.clientY - down.y); down = null; if (moved > 8) return;
-  const r = canvas.getBoundingClientRect();
-  ray.setFromCamera(new THREE.Vector2((e.clientX - r.left) / r.width * 2 - 1, -(e.clientY - r.top) / r.height * 2 + 1), camera);
-  const sq = pick(); if (sq) onSquare(sq); else clearSel();
-});
-
-// ---------- AR (WebXR) ----------
-let xrSession = null, hitSrc = null, placed = false;
-const reticle = new THREE.Mesh(new THREE.RingGeometry(0.07, 0.09, 40).rotateX(-Math.PI/2), new THREE.MeshBasicMaterial({ color:0xe2b04a }));
-reticle.matrixAutoUpdate = false; reticle.visible = false; scene.add(reticle);
-const controller = renderer.xr.getController(0); scene.add(controller);
-const tmpM = new THREE.Matrix4();
-controller.addEventListener('select', () => {
-  if (!placed) {
-    if (!reticle.visible) return;
-    const p = new THREE.Vector3().setFromMatrixPosition(reticle.matrix);
-    const cp = new THREE.Vector3().setFromMatrixPosition(renderer.xr.getCamera().matrixWorld);
-    boardRoot.position.copy(p); boardRoot.rotation.set(0, Math.atan2(cp.x - p.x, cp.z - p.z), 0);
-    boardRoot.visible = true; placed = true; reticle.visible = false; hud(); toast('Доска на месте. Касайтесь фигур, чтобы ходить'); return;
-  }
-  tmpM.identity().extractRotation(controller.matrixWorld);
-  ray.ray.origin.setFromMatrixPosition(controller.matrixWorld); ray.ray.direction.set(0, 0, -1).applyMatrix4(tmpM);
-  const sq = pick(); if (sq) onSquare(sq);
-});
-$('#ui').addEventListener('beforexrselect', e => { if (e.target.closest('.panel:not(#arHelp)')) e.preventDefault(); });
-async function arSupported(){ try { return !!(navigator.xr && await navigator.xr.isSessionSupported('immersive-ar')); } catch { return false; } }
-async function startAR(){
-  if (!(await arSupported())) return $('#arInfo').classList.add('on');
-  let session;
-  try { session = await navigator.xr.requestSession('immersive-ar', { requiredFeatures:['hit-test'], optionalFeatures:['dom-overlay'], domOverlay:{ root:$('#ui') } }); }
-  catch (e) { toast('Не удалось запустить AR: ' + (e.message || e)); return; }
-  renderer.xr.setReferenceSpaceType('local');
-  await renderer.xr.setSession(session);
-  xrSession = session; placed = false; boardRoot.visible = false; setScale(S.arScale); controls.enabled = false;
-  document.body.classList.add('in-ar'); hud();
-  const viewer = await session.requestReferenceSpace('viewer');
-  hitSrc = await session.requestHitTestSource({ space:viewer });
-  session.addEventListener('end', () => {
-    xrSession = null; hitSrc = null; placed = false; reticle.visible = false; controls.enabled = true;
-    boardRoot.position.set(0, 0, 0); boardRoot.rotation.set(0, 0, 0); boardRoot.visible = true; setScale(1);
-    document.body.classList.remove('in-ar', 'placing'); resetView(); hud();
-  });
-}
-$('#bAR').onclick = startAR;
-$('#bExitAR').onclick = () => xrSession && xrSession.end();
-$('#bArInfoOk').onclick = () => $('#arInfo').classList.remove('on');
-$('#bPlace').onclick = () => { placed = false; boardRoot.visible = false; hud(); };
-const rescale = k => { S.arScale = Math.min(0.12, Math.max(0.025, S.arScale * k)); setScale(S.arScale); toast(`Доска ${Math.round(S.arScale * 8 * 100)} см`); };
-$('#bSmaller').onclick = () => rescale(0.85);
-$('#bBigger').onclick = () => rescale(1.18);
-
-renderer.setAnimationLoop((t, frame) => {
-  if (frame && hitSrc && !placed) {
-    const res = frame.getHitTestResults(hitSrc);
-    if (res.length) { const pose = res[0].getPose(renderer.xr.getReferenceSpace()); reticle.visible = !!pose; if (pose) reticle.matrix.fromArray(pose.transform.matrix); }
-    else reticle.visible = false;
-  }
-  if (!xrSession) controls.update();
-  stepAnims(performance.now());
-  if (S.hint) { const k = 0.45 + 0.3 * Math.sin(t / 220); HL[S.hint.to].h.material.opacity = k; }
-  renderer.render(scene, camera);
-});
-
-// ---------- network ----------
-const net = { kind:null, send(){}, leave(){}, others:[], opp:false, myKey:'', status:'' };
-function save(){ if (S.code) store.set('archess:room:' + S.code, { my:S.my, s:stateObj() }); }
-const UCI_RE = /^[a-h][1-8][a-h][1-8][qrbn]?$/;
-function adopt(st, key){
-  if (!st || typeof st !== 'object' || !Number.isInteger(st.v) || !Array.isArray(st.m) || st.m.length > 600 || !st.m.every(u => typeof u === 'string' && UCI_RE.test(u))) return;
-  const r = st.r && typeof st.r === 'object' && st.r.t === 'resign' && (st.r.by === 'w' || st.r.by === 'b') ? { t:'resign', by:st.r.by } : null;
-  const mine = stateObj();
-  const same = st.m.join() === mine.m.join() && JSON.stringify(r) === JSON.stringify(mine.r);
-  if (st.v < S.v || same) { if (st.v > S.v) S.v = st.v; return; }
-  if (st.v === S.v && !(key < net.myKey)) return;
-  const g = replay(st.m); if (!g) return;
-  const oldLen = mine.m.length, prefix = st.m.slice(0, oldLen).join() === mine.m.join();
-  game = g; S.v = st.v; S.result = r; S.sel = null; S.selMoves = []; S.hint = null;
-  if (prefix && st.m.length === oldLen + 1) animateMove(game.history({ verbose:true }).pop()); else syncPieces();
-  changed(true);
-}
-function onPeers(list){
-  net.others = list;
-  for (const p of list) adopt(p.s, p.key);
-  const players = list.filter(p => p.c === 'w' || p.c === 'b');
-  if (!S.my && (net.ready || players.length)) {
-    const taken = new Set(players.map(p => p.c));
-    S.my = S.want && !taken.has(S.want) ? S.want : !taken.has('w') ? 'w' : !taken.has('b') ? 'b' : 's';
-    orient(); save(); net.send();
-  } else if (S.my === 'w' || S.my === 'b') {
-    const clash = players.find(p => p.c === S.my);
-    if (clash && clash.key < net.myKey) { const o = S.my === 'w' ? 'b' : 'w'; S.my = players.some(p => p.c === o) ? 's' : o; orient(); save(); net.send(); toast(S.my === 's' ? 'Оба цвета заняты — вы наблюдаете' : `Вы играете за ${cname(S.my)}`); }
-  }
-  net.opp = players.some(p => p.c && p.c !== S.my && S.my !== 's') || (S.my === 's' && players.length > 0);
-  hud();
-}
-const msg = () => ({ c:S.my || null, s:stateObj(), id:CID });
-async function claudeNet(code){
-  let room = null;
-  try { room = await window.claude.use('room'); } catch {}
-  if (!room) return false;
-  let r; try { r = await room.join('archess-' + code.toLowerCase()); } catch { return false; }
-  net.kind = 'claude';
-  net.send = () => r.presence(msg()).catch(() => {});
-  net.leave = () => r.leave();
-  r.onPeers(ch => {
-    const me = ch.peers.find(p => p.sameTab); if (me) net.myKey = me.peer;
-    onPeers(ch.peers.filter(p => !p.sameTab && p.kind === 'viewer').map(p => ({ key:p.peer, c:p.presence && p.presence.c, s:p.presence && p.presence.s })));
-  });
-  r.onConnection(c => { net.status = c ? '' : 'нет связи'; hud(); });
-  net.send();
-  return true;
-}
-function loadScript(src){ return new Promise((ok, no) => { const s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = no; document.head.append(s); }); }
-async function peerNet(code){
-  net.kind = 'peer'; net.status = 'подключаюсь…'; hud();
-  try { await loadScript('https://cdn.jsdelivr.net/npm/peerjs@1.5.5/dist/peerjs.min.js'); } catch {}
-  if (!window.Peer) { net.status = 'сеть недоступна'; hud(); return; }
-  const hostId = 'archess-' + code.toLowerCase(), conns = new Map(), remote = new Map();
-  let peer, alive = true;
-  const refresh = () => onPeers([...remote.values()]);
-  const wire = c => {
-    c.on('open', () => { conns.set(c.peer, c); c.send(msg()); });
-    c.on('data', d => { if (d && typeof d === 'object') { remote.set(c.peer, { key:c.peer, c:d.c, s:d.s }); refresh(); } });
-    c.on('close', () => { conns.delete(c.peer); remote.delete(c.peer); refresh(); });
-  };
-  const host = () => {
-    if (!alive) return;
-    peer = new window.Peer(hostId);
-    peer.on('open', id => { net.myKey = id; net.status = ''; hud(); });
-    peer.on('connection', wire);
-    peer.on('error', e => { if (e.type === 'unavailable-id') { peer.destroy(); guest(); } else { net.status = 'ошибка сети'; hud(); } });
-  };
-  const guest = () => {
-    if (!alive) return;
-    peer = new window.Peer();
-    peer.on('open', id => { net.myKey = id; wire(peer.connect(hostId, { reliable:true })); });
-    peer.on('error', e => { if (e.type === 'peer-unavailable') { peer.destroy(); setTimeout(host, 1200); } else { net.status = 'ошибка сети'; hud(); } });
-  };
-  net.send = () => conns.forEach(c => c.open && c.send(msg()));
-  net.leave = () => { alive = false; peer && peer.destroy(); };
-  host();
-}
-async function goOnline(code, want){
-  net.leave(); Object.assign(net, { others:[], opp:false, status:'', ready:false, myKey:CID, send(){}, leave(){} });
-  S.mode = 'online'; S.code = code; S.want = want;
-  const saved = store.get('archess:room:' + code);
-  const g = saved && saved.s && Array.isArray(saved.s.m) ? replay(saved.s.m) : null;
-  game = g || new Chess(); S.v = g ? saved.s.v | 0 : 0; S.result = g ? saved.s.r || null : null;
-  S.my = saved && /^[wbs]$/.test(saved.my) ? saved.my : (want || null);
-  try { if (location.hash !== '#room-' + code) history.replaceState(null, '', '#room-' + code); } catch {}
-  startBoard();
-  setTimeout(() => { net.ready = true; onPeers(net.others); }, 2500);
-  const ok = window.claude && typeof window.claude.use === 'function' && await claudeNet(code);
-  if (!ok) await peerNet(code);
-}
-
-// ---------- lobby & controls ----------
-function startBoard(){ S.sel = null; S.selMoves = []; S.hint = null; S.busy = false; S.flip = false; orient(); syncPieces(); resetView(); $('#lobby').hidden = true; $('#resumeRow').hidden = false; paint(); hud(); }
-const pickColor = () => { const c = $('#colorSeg [aria-pressed=true]').dataset.c; return c === 'r' ? (Math.random() < .5 ? 'w' : 'b') : c; };
-$('#colorSeg').onclick = e => { const b = e.target.closest('button'); if (!b) return; for (const x of $('#colorSeg').children) x.setAttribute('aria-pressed', x === b); };
-const ALPH = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
-$('#bCreate').onclick = () => { const code = Array.from({ length:4 }, () => ALPH[Math.random() * ALPH.length | 0]).join(''); goOnline(code, pickColor()); setTimeout(() => toast('Комната ' + code + ' создана — передайте код другу'), 300); };
-$('#bJoin').onclick = () => { const code = $('#codeIn').value.toUpperCase().replace(/[^A-Z0-9]/g, ''); if (code.length < 4) return toast('Введите код из 4 символов'); goOnline(code, null); };
-$('#codeIn').addEventListener('keydown', e => { if (e.key === 'Enter') $('#bJoin').click(); });
-function offline(mode, my){
-  net.leave(); net.send = () => {}; S.mode = mode; S.code = null; S.my = my;
-  const saved = store.get('archess:' + mode), g = saved && saved.s && saved.my === my && !saved.s.r ? replay(saved.s.m) : null;
-  game = g && !g.isGameOver() ? g : new Chess(); S.result = null; S.v = 0;
-  try { history.replaceState(null, '', location.pathname); } catch {}
-  startBoard(); changed();
-}
-$('#bBot').onclick = () => offline('bot', pickColor());
-$('#bLocal').onclick = () => offline('local', 'w');
-$('#bResume').onclick = () => { $('#lobby').hidden = true; };
-$('#bMenu').onclick = () => { $('#lobby').hidden = false; };
-$('#bHint').onclick = hint;
-$('#bFlip').onclick = () => { S.flip = !S.flip; orient(); };
-$('#bUndo').onclick = () => {
-  if (S.mode === 'online' || S.busy) return;
-  game.undo(); if (S.mode === 'bot' && game.turn() !== S.my) game.undo();
-  S.result = null; S.hint = null; S.sel = null; S.selMoves = []; syncPieces(); changed();
-};
-$('#bResign').onclick = () => {
-  if (over()) { game = new Chess(); S.result = null; S.v++; S.hint = null; syncPieces(); changed(); return; }
-  if (S.my === 's') return;
-  const by = S.mode === 'local' ? game.turn() : S.my;
-  if ($('#bResign').dataset.arm !== '1') { $('#bResign').dataset.arm = '1'; $('#bResign').textContent = 'Точно сдаться?'; setTimeout(() => { delete $('#bResign').dataset.arm; hud(); }, 3000); return; }
-  delete $('#bResign').dataset.arm; S.result = { t:'resign', by }; S.v++; changed();
-};
-
-// boot
-for (const id of ['#bCreate', '#bJoin', '#bBot', '#bLocal']) $(id).disabled = false;
-$('#loadMsg').hidden = true;
-syncPieces(); resetView(); paint(); hud();
-$('#ttext').textContent = 'Выберите режим игры';
-arSupported().then(ok => { if (!ok) $('#bAR').textContent = 'AR (нет на устройстве)'; });
-const hm = /^#room-([A-Z0-9]{4,6})$/i.exec(location.hash);
-if (hm) goOnline(hm[1].toUpperCase(), null);
-window.__chess = { S, get game(){ return game; }, onSquare, adopt, stateObj, net, bestMove };
-}
-</script>
+    <section class="screen" data-screen="help" hidden>
+      <header class="scr-h"><button class="back" data-go="home" aria-label="Назад">←</button><h2>Как включить AR</h2></header>
+      <ol class="steps">
+        <li>Откройте сайт в <b>Chrome на Android</b>.</li>
+        <li>Если телефон попросит, установите из Play Маркета «Google Play Services for AR».</li>
+        <li>Начните партию и нажмите кнопку <b>AR</b> внизу экрана.</li>
+        <li>Поводите телефоном над столом, пока не появится зелёное кольцо, и коснитесь экрана.</li>
+        <li>«Больше» и «Меньше» меняют размер доски, «Заново» переставляет её.</li>
+      </ol>
+      <p class="note">Совет: в меню Chrome выберите «Добавить на главный экран». Игра откроется как приложение, а игра с компьютером будет работать без интернета.</p>
+      <div class="lbl">Из чего сделано</div>
+      <ul class="tech">
+        <li><b>three.js</b>: 3D-графика, фигуры построены из кода</li>
+        <li><b>WebXR</b>: дополненная реальность и поиск поверхности</li>
+        <li><b>chess.js</b>: правила шахмат</li>
+        <li><b>Web Worker</b>: свой движок (альфа-бета поиск) в отдельном потоке</li>
+        <li><b>PeerJS / WebRTC</b>: игра по сети без своего сервера</li>
+        <li><b>Service Worker</b>: установка как приложение и работа офлайн</li>
+      </ul>
+    </section>
+  </div>
+</div>
 </body>
 </html>
